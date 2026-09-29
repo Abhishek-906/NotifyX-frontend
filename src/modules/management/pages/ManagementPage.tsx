@@ -96,9 +96,9 @@ function ManagementPage() {
         setSelectedUser(null);
         setShowNotificationModal(false);
       }
-   } catch (err: any) {
+   } catch (err: unknown) {
 
-  const message = err?.response?.data?.message;
+  const message = axios.isAxiosError(err)?err.response?.data?.message:undefined;
 
   toast.error(
     Array.isArray(message)
@@ -123,13 +123,23 @@ useEffect(() => {
         status: searchParams.get("status") ?? undefined,
       });
 
+      if (!res.data.success) {
+        toast.error(res.data.message || "Failed right now");
+        return;
+      }
+    
       if (!cancelled) {
         setChildrenList(res.data.data.children);
         setChildrenPagination(res.data.data.pagination);
       }
-    } catch {
+
+    } catch(err:unknown) {
       if (!cancelled) {
-        toast.error("Failed to fetch admins");
+          const message = axios.isAxiosError(err)
+           ? err.response?.data?.message || err.message
+           : "Something went wrong";
+
+        toast.error(message);
       }
     }
   };
@@ -182,8 +192,9 @@ useEffect(() => {
       setPassword("");
       setShowAdminModal(false);
       setRefreshKey((previous) => previous + 1);
-    } catch (err: any) {
-      const message = err?.response?.data?.message;
+    } catch (err: unknown) {
+        const message = axios.isAxiosError(err)
+        ?err.response?.data?.message: undefined;
 
       toast.error(
         Array.isArray(message)

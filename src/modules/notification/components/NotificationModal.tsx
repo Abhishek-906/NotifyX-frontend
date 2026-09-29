@@ -27,7 +27,7 @@ function NotificationModal({ onClose, notification }: NotificationModalProps) {
     };
     dispatch(markAsRead(notification.id));
     markNotificationAsRead();
-  } , [])
+  } , [notification.id, dispatch])
 
   return (
     <div

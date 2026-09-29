@@ -1,3 +1,4 @@
+import axios from "axios";
 import { useEffect, useState } from "react";
 import { getChildren } from "../../../services/user.api";
 
@@ -35,8 +36,12 @@ function RecipientModal({
                 });
 
                 setRecipients(res.data.data.children);
-            } catch (err: any) {
-                console.error(err.message || "Error on child api call");
+            } catch (err: unknown) {
+                const message = axios.isAxiosError(err)
+                    ? err.message
+                    : "Error on child API call";
+
+                console.error(message);
             }
         }, 400);
 

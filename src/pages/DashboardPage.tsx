@@ -19,7 +19,7 @@ function DashboardPage() {
     if (loggedInUser.role != 'USER') {
       fetchAdminCount();
     }
-  }, []);
+  }, [loggedInUser.role]);
 
 
   return (

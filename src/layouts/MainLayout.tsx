@@ -37,7 +37,6 @@ function MainLayout() {
 
         
         const handleNotification = (notification: NotificationItem) => {
-            console.log("notification data i get in Mainlayout:", notification);
             dispatch(addNotification(notification));
             toast.info(`New Notification: ${notification.title}`)
         };
@@ -47,7 +46,7 @@ function MainLayout() {
         return () => {
             socket.off("new_notification", handleNotification);
         };
-    }, [dispatch]);
+    }, [token , dispatch]);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -55,8 +54,7 @@ function MainLayout() {
            dispatch(setNotifications(res.data.data.notifications));
         }
         fetchData();
-
-    }, []);
+    }, [dispatch]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

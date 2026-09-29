@@ -2,6 +2,7 @@ import { useState } from "react";
 import RecipientModal from "./RecipientModal";
 import { sendNotificationToMultiUser } from "../../../services/notification.api";
 import { toast } from "react-toastify";
+import axios from "axios";
 
 interface User {
   _id: string;
@@ -65,12 +66,10 @@ const currentUsers = currentUsersString
       setSelectedRecipients([]);
       setIncludeHierarchy(false);
 
-    } catch (error: any) {
-      console.error("Failed to send notification:", error);
+    } catch (err: unknown) {
+      console.error("Failed to send notification:", err);
 
-      const errorMessage =
-        error.response?.data?.message ||
-        "Failed to send notification";
+      const errorMessage = axios.isAxiosError(err)?err.response?.data?.message : undefined ;
 
       toast.error(errorMessage);
 
