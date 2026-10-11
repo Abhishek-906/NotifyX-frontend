@@ -2,16 +2,38 @@ import axios from "axios";
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
 
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
+
 interface Notification {
     receiverUserId: string;
     title: string;
     message: string
 }
 
+export  interface IRecentNotifications {
+  _id: string,
+  senderUserId: string,
+  receiverUserId: {
+    _id: string,
+    fullName : string,
+    role: string,
+    email: string
+  },
+  title: string,
+  message: string,
+  isRead: boolean,
+  createdAt: string,
+  updatedAt: string
+}
+
 export interface Notifications {
   title: string;
   message: string;
-   receiverUserIds: string[];
+  receiverUserIds: string[];
   includeHierarchy: boolean;
 }
 
@@ -75,4 +97,13 @@ export const markAllNotificationAsRead = () => {
             Authorization: `Bearer ${token}`
         }
     });
+}
+
+export const recentSendNotifications = ()=> {
+    const token = localStorage.getItem('token');
+    return axios.get<ApiResponse<IRecentNotifications[]>>(`${BASE_URL}/notification/recent-sent`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
 }

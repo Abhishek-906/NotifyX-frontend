@@ -18,14 +18,14 @@ interface GetChildrenData {
 }
 
 interface getChildrenParam {
-  parentId?:string,
-  limit?:number,
-  page?:number,
-  q?:string,
-  status?:string
+  parentId?: string,
+  limit?: number,
+  page?: number,
+  q?: string,
+  status?: string
 }
 
-export const getChildCount = async() => {
+export const getChildCount = async () => {
   const token = localStorage.getItem('token');
 
   const res = await axios.get(`${BASE_URL}/user/countChild`, {
@@ -33,10 +33,10 @@ export const getChildCount = async() => {
       Authorization: `Bearer ${token}`
     }
   });
-  return res.data ;
+  return res.data;
 }
 
-export const createUser = async(data: CreateUserData) => {
+export const createUser = async (data: CreateUserData) => {
   const token = localStorage.getItem('token');
 
   const res = await axios.post(`${BASE_URL}/user/createUser`, data, {
@@ -63,7 +63,7 @@ export const updateUserBlockStatus = async (
   return res;
 }
 
-export const getChildren = async(data: GetChildrenData) => {
+export const getChildren = async (data: GetChildrenData) => {
   const token = localStorage.getItem("token");
 
   const params: getChildrenParam = {};
@@ -81,4 +81,15 @@ export const getChildren = async(data: GetChildrenData) => {
     },
   });
 };
+
+
+export const getDashboardSummary = async () => {
+  const token = localStorage.getItem('token');
+  const res = axios.get(`${BASE_URL}/user/dashboard/summary`, {
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
+  });
+  return res;
+}
 

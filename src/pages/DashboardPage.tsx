@@ -1,10 +1,27 @@
 import { useState, useEffect } from "react";
-import { getChildCount } from '../services/user.api';
+import { getChildCount, getDashboardSummary } from '../services/user.api';
 import { getCurrentUser } from '../utils/auth';
+import { useSelector } from "react-redux";
+import type { RootState } from ".././app/store";
+import { useNavigate } from 'react-router-dom';
+import { recentSendNotifications } from '../services/notification.api';
+import type { IRecentNotifications } from '../services/notification.api';
+
+interface IDashboardSummary {
+  activeChilds: number,
+  blockedChilds: number,
+  unreadNotifications: number
+}
 
 function DashboardPage() {
   const [totalAdmins, setTotalAdmins] = useState(0);
+  const [dashboardSummaryData, setDashboardSummaryData] = useState<IDashboardSummary | null>(null);
+  const [recentNotifications, setRecentNotifications] = useState<IRecentNotifications[]>([]);
+  const notifications = useSelector(
+    (state: RootState) => state.notification.notifications);
+
   const loggedInUser = getCurrentUser();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchAdminCount = async () => {
@@ -21,116 +38,139 @@ function DashboardPage() {
     }
   }, [loggedInUser.role]);
 
+  useEffect(() => {
+    const getDashboardAllSummary = async () => {
+      try {
+        const res = await getDashboardSummary();
+        setDashboardSummaryData(res.data.data);
+      } catch (error) {
+        console.log(error);
+      }
+    };
+    getDashboardAllSummary();
+  }, [notifications]);
+
+  useEffect(() => {
+    const getRecentNotifications = async () => {
+      try {
+
+        if (loggedInUser.role != 'USER') {
+          const getRecentNotifications = await recentSendNotifications();
+          setRecentNotifications(getRecentNotifications.data.data);
+        }
+      } catch (error) {
+        console.log(error);
+      }
+    };
+    getRecentNotifications();
+  }, [loggedInUser.role]);
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-
-      {/* Page Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-gray-500 mt-2">
-          Overview of admins, users and notifications
-        </p>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-
-        {/* Total Admins */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <h3 className="text-gray-500">Total Admins</h3>
-          <p className="text-4xl font-bold mt-3 text-blue-600">{totalAdmins}</p>
+    <div className="min-h-screen bg-slate-50 p-5 md:p-8">
+      <section className="mb-8 overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-7 text-white shadow-lg md:px-8">
+        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-blue-100">NOTIFYX</p>
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold md:text-4xl">Dashboard</h1>
+            <p className="mt-2 text-sm text-blue-100 md:text-base">Monitor your organization, users, and notification activity.</p>
+          </div>
+          <span className="w-fit rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-medium">Organization overview</span>
         </div>
+      </section>
 
-        {/* Online Admins */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <h3 className="text-gray-500">Online Admins</h3>
-          <p className="text-4xl font-bold mt-3 text-green-600">4</p>
-        </div>
+      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {loggedInUser.role != 'USER' && (
+          <article className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">{loggedInUser.role == 'SUPERADMIN' ? "Total Admins" : " Total Users"}</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{totalAdmins}</p>
+              </div>
+              <span className="rounded-xl bg-blue-100 p-3 text-xl">👥</span>
+            </div>
+          </article>
+        )}
+        {loggedInUser.role != 'USER' && (
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Active Accounts</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{dashboardSummaryData?.activeChilds}</p>
+              </div>
+              <span className="rounded-xl bg-emerald-100 p-3 text-xl">✓</span>
+            </div>
+          </article>
+        )}
 
-        {/* Total Users */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <h3 className="text-gray-500">Total Users</h3>
-          <p className="text-4xl font-bold mt-3 text-purple-600">245</p>
-        </div>
+        {loggedInUser.role != 'SUPERADMIN' && (
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div onClick={() => { navigate('/notification') }} className="flex items-start justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Unread Notifications</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{dashboardSummaryData?.unreadNotifications}</p>
+              </div>
+              <span className="rounded-xl bg-amber-100 p-3 text-xl">🔔</span>
+            </div>
+          </article>
+        )}
 
-        {/* Notifications Sent */}
-        <div className="bg-white rounded-xl shadow p-6">
-          <h3 className="text-gray-500">Notifications Sent</h3>
-          <p className="text-4xl font-bold mt-3 text-orange-500">128</p>
-        </div>
-      </div>
+        {loggedInUser.role != 'USER' && (
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-sm font-medium text-slate-500">Blocked Accounts</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{dashboardSummaryData?.blockedChilds}</p>
+              </div>
+              <span className="rounded-xl bg-rose-100 p-3 text-xl">🛡️</span>
+            </div>
+          </article>
+        )}
+      </section>
 
-      {/* Recent Activity */}
-      <div className="bg-white rounded-xl shadow p-6 mb-8">
-        <h2 className="text-xl font-semibold mb-6">Recent Activity</h2>
 
-        <div className="space-y-4">
-
-          <div className="border rounded-lg p-4 flex justify-between items-center">
-            <span>SuperAdmin created a new Admin account.</span>
-            <span className="text-sm text-gray-500">2 mins ago</span>
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">Recent Activity</h2>
+              <p className="mt-1 text-sm text-slate-500">Latest organization updates</p>
+            </div>
+            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-500">Demo</span>
           </div>
 
-          <div className="border rounded-lg p-4 flex justify-between items-center">
-            <span>Admin Sarah sent an Event Notification.</span>
-            <span className="text-sm text-gray-500">10 mins ago</span>
+          <div className="space-y-5 border-l-2 border-slate-100 pl-5">
+            <div className="relative"><span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-600" /><p className="text-sm font-medium text-slate-800">SuperAdmin created a new Admin account</p><p className="mt-1 text-xs text-slate-400">2 minutes ago</p></div>
+            <div className="relative"><span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-violet-500" /><p className="text-sm font-medium text-slate-800">Admin Sarah sent an event notification</p><p className="mt-1 text-xs text-slate-400">10 minutes ago</p></div>
+            <div className="relative"><span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" /><p className="text-sm font-medium text-slate-800">Admin John added five users</p><p className="mt-1 text-xs text-slate-400">1 hour ago</p></div>
           </div>
+        </article>
 
-          <div className="border rounded-lg p-4 flex justify-between items-center">
-            <span>Admin John added 5 new users.</span>
-            <span className="text-sm text-gray-500">1 hour ago</span>
-          </div>
+        {loggedInUser.role != 'USER' && (
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3">
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Recent Notifications</h2>
+                <p className="mt-1 text-sm text-slate-500">Recent Notification Deliveries</p>
+              </div>
+            </div>
 
-          <div className="border rounded-lg p-4 flex justify-between items-center">
-            <span>Admin Mike marked notifications as read.</span>
-            <span className="text-sm text-gray-500">3 hours ago</span>
-          </div>
-
-        </div>
-      </div>
-
-      {/* Recent Notifications */}
-      <div className="bg-white rounded-xl shadow p-6">
-        <h2 className="text-xl font-semibold mb-6">Recent Notifications</h2>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b text-left">
-                <th className="pb-3">Title</th>
-                <th className="pb-3">Sender</th>
-                <th className="pb-3">Recipients</th>
-                <th className="pb-3">Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr className="border-b">
-                <td className="py-4">Server Maintenance</td>
-                <td className="py-4">SuperAdmin</td>
-                <td className="py-4">12 Admins</td>
-                <td className="py-4 text-green-600 font-medium">10 / 12 Read</td>
-              </tr>
-
-              <tr className="border-b">
-                <td className="py-4">Policy Update</td>
-                <td className="py-4">SuperAdmin</td>
-                <td className="py-4">12 Admins</td>
-                <td className="py-4 text-yellow-600 font-medium">7 / 12 Read</td>
-              </tr>
-
-              <tr>
-                <td className="py-4">New Feature Release</td>
-                <td className="py-4">SuperAdmin</td>
-                <td className="py-4">12 Admins</td>
-                <td className="py-4 text-blue-600 font-medium">12 / 12 Read</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-sm">
+                <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
+                  <tr><th className="pb-3 font-semibold">Notification</th><th className="pb-3 font-semibold">Delivered To</th><th className="pb-3 font-semibold">Status</th><th className="pb-3 font-semibold">Sent At</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-600">
+                  {
+                    recentNotifications.map((notification) => (
+                      <tr  key={notification._id} ><td className="py-4 font-medium text-slate-800">{notification.title}</td><td className="py-4">{notification.receiverUserId.fullName}</td><td className="py-4">{notification.isRead ? 'Read' : 'Unread'}</td><td className="py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">{new Date(notification.createdAt).toLocaleString()}</span></td></tr>
+                    ))
+                  }
+                </tbody>
+              </table>
+            </div>
+          </article>
+        )}
+      </section>
     </div>
   );
 }

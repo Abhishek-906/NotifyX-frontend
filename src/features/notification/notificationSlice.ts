@@ -18,7 +18,6 @@
       isRead: boolean;
     
       createdAt: string;
-
     }
 
   interface NotificationState {
@@ -27,7 +26,7 @@
       error: string | null;
     }
 
-    const initialState: NotificationState = {
+ const initialState: NotificationState = {
       notifications: [],
       loading: false,
       error: null,
@@ -66,3 +65,4 @@
 
   export default notificationSlice.reducer;
   export const { setNotifications, markAsRead, markAllAsRead, addNotification } = notificationSlice.actions;
+  

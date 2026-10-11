@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { getNotifications, markAllNotificationAsRead } from "../../../services/notification.api";
 import NotificationModal from "./NotificationModal";
 import { toast } from "react-toastify";
+import { useDispatch } from "react-redux";
+import { markAllAsRead } from "../../../features/notification/notificationSlice";
 
 interface Notification {
   _id: string;
@@ -27,7 +29,7 @@ interface IselectedNotificaton {
 }
 
 function NotificationInbox() {
-
+  const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const page = Number(searchParams.get("page")) || 1;
   const limit = Number(searchParams.get("limit")) || 10;
@@ -51,7 +53,6 @@ function NotificationInbox() {
         const res = await getNotifications(page, limit, q, status);
         setNotifications(res.data.data.notifications);
         setPagination(res.data.data.pagination);
-    console.log("result",res.data.data.notifications );
       } catch (err) {
         console.log(err);
       }
@@ -73,8 +74,8 @@ function NotificationInbox() {
         isRead: true,
       }))
     );
-    toast.success("Mark all notification as read")
-
+    dispatch(markAllAsRead());
+    toast.success("Mark all notification as read");
   } catch (err) {
     console.log(err);
   }finally {
@@ -152,7 +153,7 @@ function NotificationInbox() {
 
           <button
           onClick={
-             handleMarkAllAsRead             
+             handleMarkAllAsRead  
              }
             type="button"
             disabled={ !unReadedNotification || isMarkingAllRead }
