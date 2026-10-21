@@ -51,6 +51,7 @@ function MainLayout() {
     useEffect(() => {
         const fetchData = async () => {
             const res = await getNotifications(1,20);
+            console.log("data in manangement page:",res.data.data.notifications );
            dispatch(setNotifications(res.data.data.notifications));
         }
         fetchData();

@@ -8,13 +8,25 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export interface IPagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface INotificationsPage {
+  notifications: IRecentNotificationsReceived[];
+  pagination: IPagination;
+}
+
 interface Notification {
     receiverUserId: string;
     title: string;
     message: string
 }
 
-export  interface IRecentNotifications {
+export  interface IRecentNotificationsSend {
   _id: string,
   senderUserId: string,
   receiverUserId: {
@@ -23,6 +35,22 @@ export  interface IRecentNotifications {
     role: string,
     email: string
   },
+  title: string,
+  message: string,
+  isRead: boolean,
+  createdAt: string,
+  updatedAt: string
+}
+
+export  interface IRecentNotificationsReceived {
+  _id: string,
+  senderUserId: {
+    _id:string,
+    fullName:string,
+    role: string,
+    email:string
+  },
+  receiverUserId: string,
   title: string,
   message: string,
   isRead: boolean,
@@ -62,7 +90,7 @@ export const getNotifications = async (page = 1,
 ) => {
     const token = localStorage.getItem('token');
     
-    const res = await axios.get(`${BASE_URL}/notification/get-notification`, {
+    const res = await axios.get<ApiResponse<INotificationsPage>>(`${BASE_URL}/notification/get-notification`, {
         headers: {
             Authorization: `Bearer ${token}`
         },
@@ -101,7 +129,7 @@ export const markAllNotificationAsRead = () => {
 
 export const recentSendNotifications = ()=> {
     const token = localStorage.getItem('token');
-    return axios.get<ApiResponse<IRecentNotifications[]>>(`${BASE_URL}/notification/recent-sent`, {
+    return axios.get<ApiResponse<IRecentNotificationsSend[]>>(`${BASE_URL}/notification/recent-sent`, {
         headers: {
             Authorization: `Bearer ${token}`
         }

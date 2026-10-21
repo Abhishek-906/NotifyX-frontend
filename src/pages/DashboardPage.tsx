@@ -4,8 +4,9 @@ import { getCurrentUser } from '../utils/auth';
 import { useSelector } from "react-redux";
 import type { RootState } from ".././app/store";
 import { useNavigate } from 'react-router-dom';
-import { recentSendNotifications } from '../services/notification.api';
-import type { IRecentNotifications } from '../services/notification.api';
+import { recentSendNotifications, getNotifications } from '../services/notification.api';
+import type { IRecentNotificationsReceived, IRecentNotificationsSend } from '../services/notification.api';
+import { getAudit } from '../services/audit.api';
 
 interface IDashboardSummary {
   activeChilds: number,
@@ -13,12 +14,29 @@ interface IDashboardSummary {
   unreadNotifications: number
 }
 
+interface IAuditUser {
+  _id: string;
+  fullName: string;
+  role: string;
+}
+
+interface IRecentActivity {
+  _id: string,
+  actorUserId: IAuditUser;
+  action: string;
+  targetUserId: IAuditUser | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
 function DashboardPage() {
   const [totalAdmins, setTotalAdmins] = useState(0);
   const [dashboardSummaryData, setDashboardSummaryData] = useState<IDashboardSummary | null>(null);
-  const [recentNotifications, setRecentNotifications] = useState<IRecentNotifications[]>([]);
+  const [recentNotificationsSend, setRecentNotificationsSend] = useState<IRecentNotificationsSend[]>([]);
+  const [recentNotificationsReceived, setRecentNotificationsReceived] = useState<IRecentNotificationsReceived[]>([]);
   const notifications = useSelector(
     (state: RootState) => state.notification.notifications);
+  const [recentActivity, setRecentActivity] = useState<IRecentActivity[]>([]);
 
   const loggedInUser = getCurrentUser();
   const navigate = useNavigate();
@@ -32,9 +50,19 @@ function DashboardPage() {
         console.log(error);
       }
     };
+    const fetchRecentActivity = async () => {
+      try {
+        const res = await getAudit();
+        setRecentActivity(res.data.data);
+        console.log("res of recnet activity", res.data.data);
+      } catch (err) {
+        console.log(err);
+      }
+    }
 
     if (loggedInUser.role != 'USER') {
       fetchAdminCount();
+      fetchRecentActivity();
     }
   }, [loggedInUser.role]);
 
@@ -56,7 +84,11 @@ function DashboardPage() {
 
         if (loggedInUser.role != 'USER') {
           const getRecentNotifications = await recentSendNotifications();
-          setRecentNotifications(getRecentNotifications.data.data);
+          setRecentNotificationsSend(getRecentNotifications.data.data);
+        } else {
+          const res = await getNotifications();
+          console.log("res i get is:", res.data.data.notifications);
+          setRecentNotificationsReceived(res.data.data.notifications);
         }
       } catch (error) {
         console.log(error);
@@ -129,23 +161,57 @@ function DashboardPage() {
 
 
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
-        <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
-          <div className="mb-6 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Recent Activity</h2>
-              <p className="mt-1 text-sm text-slate-500">Latest organization updates</p>
-            </div>
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs text-slate-500">Demo</span>
-          </div>
-
-          <div className="space-y-5 border-l-2 border-slate-100 pl-5">
-            <div className="relative"><span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-600" /><p className="text-sm font-medium text-slate-800">SuperAdmin created a new Admin account</p><p className="mt-1 text-xs text-slate-400">2 minutes ago</p></div>
-            <div className="relative"><span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-violet-500" /><p className="text-sm font-medium text-slate-800">Admin Sarah sent an event notification</p><p className="mt-1 text-xs text-slate-400">10 minutes ago</p></div>
-            <div className="relative"><span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" /><p className="text-sm font-medium text-slate-800">Admin John added five users</p><p className="mt-1 text-xs text-slate-400">1 hour ago</p></div>
-          </div>
-        </article>
-
         {loggedInUser.role != 'USER' && (
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Recent Activity</h2>
+                <p className="mt-1 text-sm text-slate-500">Latest organization updates</p>
+              </div>
+            </div>
+
+            {recentActivity.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center">
+                <p className="text-sm font-medium text-slate-700">No recent activity yet</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Account and notification actions will appear here.
+                </p>
+              </div>
+            ) : (
+              recentActivity.map((activity) => {
+                const target = activity.targetUserId;
+
+                const activityText =
+                  activity.action === "ACCOUNT_CREATED" && target
+                    ? `${activity.actorUserId.fullName} created ${target.role} account ${target.fullName}`
+                    : activity.action === "ACCOUNT_BLOCKED" && target
+                      ? `${activity.actorUserId.fullName} blocked ${target.role} account ${target.fullName}`
+                      : activity.action === "ACCOUNT_UNBLOCKED" && target
+                        ? `${activity.actorUserId.fullName} unblocked ${target.role} account ${target.fullName}`
+                        : activity.action === "NOTIFICATION_SENT" && target
+                          ? `Sent notification to account ${target.fullName}`
+                          : activity.action === "BULK_NOTIFICATION_SENT"
+                            ? `Sent notification to multiple accounts`
+                            : "Performed an action";
+                return (
+                  <div key={activity._id} className="relative">
+                    <span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-600" />
+                    <p className="text-sm font-medium text-slate-800">
+                      {activityText}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {new Date(activity.createdAt).toLocaleString()}
+                    </p>
+                  </div>
+                );
+              })
+            )}
+
+
+          </article>
+        )}
+
+        {loggedInUser.role != 'USER' ? (
           <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3">
             <div className="mb-6 flex items-center justify-between">
               <div>
@@ -161,15 +227,40 @@ function DashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-600">
                   {
-                    recentNotifications.map((notification) => (
-                      <tr  key={notification._id} ><td className="py-4 font-medium text-slate-800">{notification.title}</td><td className="py-4">{notification.receiverUserId.fullName}</td><td className="py-4">{notification.isRead ? 'Read' : 'Unread'}</td><td className="py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">{new Date(notification.createdAt).toLocaleString()}</span></td></tr>
+                    recentNotificationsSend.map((notification) => (
+                      <tr key={notification._id} ><td className="py-4 font-medium text-slate-800">{notification.title}</td><td className="py-4">{notification.receiverUserId.fullName}</td><td className="py-4">{notification.isRead ? 'Read' : 'Unread'}</td><td className="py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">{new Date(notification.createdAt).toLocaleString()}</span></td></tr>
                     ))
                   }
                 </tbody>
               </table>
             </div>
           </article>
-        )}
+        ) :
+          (
+            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3">
+              <div className="mb-6 flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-semibold text-slate-900">Recent Notifications</h2>
+                  <p className="mt-1 text-sm text-slate-500">Recent Notifications Received</p>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-sm">
+                  <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-400">
+                    <tr><th className="pb-3 font-semibold">Notification</th><th className="pb-3 font-semibold">Sent By</th><th className="pb-3 font-semibold">Status</th><th className="pb-3 font-semibold">Received At</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-600">
+                    {
+                      recentNotificationsReceived.map((notification) => (
+                        <tr key={notification._id} ><td className="py-4 font-medium text-slate-800">{notification.title}</td><td className="py-4">{notification.senderUserId.fullName}</td><td className="py-4">{notification.isRead ? 'Read' : 'Unread'}</td><td className="py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">{new Date(notification.createdAt).toLocaleString()}</span></td></tr>
+                      ))
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          )}
       </section>
     </div>
   );
