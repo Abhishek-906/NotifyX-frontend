@@ -52,9 +52,8 @@ function DashboardPage() {
     };
     const fetchRecentActivity = async () => {
       try {
-        const res = await getAudit();
-        setRecentActivity(res.data.data);
-        console.log("res of recnet activity", res.data.data);
+        const res = await getAudit(1, 5);
+        setRecentActivity(res.data.data.audits);
       } catch (err) {
         console.log(err);
       }
@@ -160,26 +159,41 @@ function DashboardPage() {
       </section>
 
 
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-5"  >
         {loggedInUser.role != 'USER' && (
-          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2">
-            <div className="mb-6 flex items-center justify-between">
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-2" onClick={() => { navigate('/activityLog') }} >
+            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-5">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">Recent Activity</h2>
                 <p className="mt-1 text-sm text-slate-500">Latest organization updates</p>
               </div>
+              <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                Latest 5
+              </span>
             </div>
 
             {recentActivity.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center">
-                <p className="text-sm font-medium text-slate-700">No recent activity yet</p>
-                <p className="mt-1 text-xs text-slate-500">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-9 text-center">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-lg">
+                  ◷
+                </span>
+                <p className="mt-3 text-sm font-semibold text-slate-700">No recent activity yet</p>
+                <p className="mx-auto mt-1 max-w-[230px] text-xs leading-5 text-slate-500">
                   Account and notification actions will appear here.
                 </p>
               </div>
             ) : (
-              recentActivity.map((activity) => {
+              <div className="relative space-y-5 before:absolute before:bottom-2 before:left-5 before:top-2 before:w-px before:bg-slate-200">
+                {recentActivity.map((activity) => {
                 const target = activity.targetUserId;
+                const activityIcon =
+                  activity.action === "ACCOUNT_CREATED"
+                    ? "＋"
+                    : activity.action === "ACCOUNT_BLOCKED"
+                      ? "⊘"
+                      : activity.action === "ACCOUNT_UNBLOCKED"
+                        ? "✓"
+                        : "✉";
 
                 const activityText =
                   activity.action === "ACCOUNT_CREATED" && target
@@ -189,22 +203,27 @@ function DashboardPage() {
                       : activity.action === "ACCOUNT_UNBLOCKED" && target
                         ? `${activity.actorUserId.fullName} unblocked ${target.role} account ${target.fullName}`
                         : activity.action === "NOTIFICATION_SENT" && target
-                          ? `Sent notification to account ${target.fullName}`
+                          ? `${activity.actorUserId.fullName} sent a notification to ${target.fullName}`
                           : activity.action === "BULK_NOTIFICATION_SENT"
-                            ? `Sent notification to multiple accounts`
+                            ? `${activity.actorUserId.fullName} sent a notification to multiple accounts`
                             : "Performed an action";
                 return (
-                  <div key={activity._id} className="relative">
-                    <span className="absolute -left-[26px] top-1.5 h-3 w-3 rounded-full border-2 border-white bg-blue-600" />
-                    <p className="text-sm font-medium text-slate-800">
-                      {activityText}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-400">
-                      {new Date(activity.createdAt).toLocaleString()}
-                    </p>
+                  <div key={activity._id} className="relative flex gap-3">
+                    <span className="z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-4 border-white bg-blue-100 text-sm font-bold text-blue-700 shadow-sm">
+                      {activityIcon}
+                    </span>
+                    <div className="min-w-0 pt-0.5">
+                      <p className="text-sm font-medium leading-5 text-slate-800">
+                        {activityText}
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-slate-400">
+                        {new Date(activity.createdAt).toLocaleString()}
+                      </p>
+                    </div>
                   </div>
                 );
-              })
+                })}
+              </div>
             )}
 
 
@@ -212,7 +231,7 @@ function DashboardPage() {
         )}
 
         {loggedInUser.role != 'USER' ? (
-          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3">
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3"  >
             <div className="mb-6 flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">Recent Notifications</h2>
@@ -237,7 +256,7 @@ function DashboardPage() {
           </article>
         ) :
           (
-            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3">
+            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm xl:col-span-3"  >
               <div className="mb-6 flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-slate-900">Recent Notifications</h2>

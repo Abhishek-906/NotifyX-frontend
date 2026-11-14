@@ -151,10 +151,6 @@ useEffect(() => {
   };
 }, [searchParams, refreshKey]);
 
-  useEffect(() => {
-    setSearchText(searchParams.get("q") ?? "");
-  }, [searchParams]);
-
 
   const isViewingChildren = !!searchParams.get("parentId");
 

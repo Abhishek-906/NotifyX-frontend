@@ -11,7 +11,6 @@ import { addNotification } from "../features/notification/notificationSlice.ts";
 import { toast } from "react-toastify";
 import type { NotificationItem } from "../features/notification/notificationSlice.ts";
 
-
 function MainLayout() {
     const user = getCurrentUser();
     const token = getCurrentToken();
@@ -32,10 +31,10 @@ function MainLayout() {
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-         if (!token) return;
+        if (!token) return;
         const socket = connectSocket(token);
 
-        
+
         const handleNotification = (notification: NotificationItem) => {
             dispatch(addNotification(notification));
             toast.info(`New Notification: ${notification.title}`)
@@ -46,13 +45,12 @@ function MainLayout() {
         return () => {
             socket.off("new_notification", handleNotification);
         };
-    }, [token , dispatch]);
+    }, [token, dispatch]);
 
     useEffect(() => {
         const fetchData = async () => {
-            const res = await getNotifications(1,20);
-            console.log("data in manangement page:",res.data.data.notifications );
-           dispatch(setNotifications(res.data.data.notifications));
+            const res = await getNotifications(1, 20);
+            dispatch(setNotifications(res.data.data.notifications));
         }
         fetchData();
     }, [dispatch]);
@@ -138,19 +136,27 @@ function MainLayout() {
                         <h2 className="text-xl font-bold mb-8">
                             Menu
                         </h2>
- 
+
                         <ul className="space-y-3">
                             <li className="p-3 rounded hover:bg-gray-100 cursor-pointer" onClick={() => { navigate('/dashboard') }}   >
                                 Dashboard
                             </li>
 
-                            <li className="p-3 rounded hover:bg-gray-100 cursor-pointer" onClick={() => { navigate('/management') }}>
-                                Management
-                            </li>
+                            {user.role != 'USER' &&
+                                <li className="p-3 rounded hover:bg-gray-100 cursor-pointer" onClick={() => { navigate('/management') }}>
+                                    Management
+                                </li>
+                            }
 
-                            <li className="p-3 rounded hover:bg-gray-100 cursor-pointer" onClick={()=>{ navigate('/notification') }}>
+                            <li className="p-3 rounded hover:bg-gray-100 cursor-pointer" onClick={() => { navigate('/notification') }}>
                                 Notifications
                             </li>
+
+                            {user.role != 'USER' &&
+                                <li className="p-3 rounded hover:bg-gray-100 cursor-pointer" onClick={() => { navigate('/activityLog') }}>
+                                    Recent Activities
+                                </li>
+                            }
                         </ul>
 
                     </div>
