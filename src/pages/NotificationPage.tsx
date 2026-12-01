@@ -1,6 +1,7 @@
 import { useState } from "react";
 import NotificationInbox from "../modules/notification/components/inbox";
 import SendNotification from "../modules/notification/components/sendNotification";
+import ScheduledNotification from "../modules/notification/components/scheduledNotification";
 
 function NotificationsPage() {
   const [activeTab, setActiveTab] = useState("inbox");
@@ -43,6 +44,17 @@ function NotificationsPage() {
             📤 Send
           </button>
 
+         <button
+            onClick={() => setActiveTab("scheduled")}
+            className={`px-6 py-4 font-medium transition-all ${
+              activeTab === "scheduled"
+                ? "border-b-2 border-blue-600 text-blue-600"
+                : "text-gray-500 hover:text-black"
+            }`}
+          >
+            ⏰ Scheduled
+          </button>
+
         </div>
 
         {/* Content */}
@@ -50,9 +62,9 @@ function NotificationsPage() {
 
           {activeTab === "inbox" ? (
               <NotificationInbox/>
-          ) : (
+          ) : activeTab === "send" ? (
            <SendNotification/>
-          )}
+          ) : <ScheduledNotification/> }
 
         </div>
 

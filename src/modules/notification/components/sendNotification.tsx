@@ -1,6 +1,6 @@
 import { useState } from "react";
 import RecipientModal from "./RecipientModal";
-import { sendNotificationToMultiUser } from "../../../services/notification.api";
+import { scheduleNotification, sendNotificationToMultiUser } from "../../../services/notification.api";
 import { toast } from "react-toastify";
 import axios from "axios";
 
@@ -19,6 +19,8 @@ function SendNotification() {
   const [selectedRecipients, setSelectedRecipients] = useState<User[]>([]);
   const [includeHierarchy, setIncludeHierarchy] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [isScheduled, setIsScheduled] = useState(false);
+  const [scheduledFor, setScheduledFor] = useState("");
 
 
 
@@ -45,6 +47,17 @@ const currentUsers = currentUsersString
       return;
     }
 
+    const scheduledDate = new Date(scheduledFor);
+    if (isScheduled && (!scheduledFor || Number.isNaN(scheduledDate.getTime()))) {
+      toast.error("Please choose a valid scheduled date and time");
+      return;
+    }
+
+    if (isScheduled && scheduledDate.getTime() <= Date.now()) {
+      toast.error("Scheduled time must be in the future");
+      return;
+    }
+
     const receiverUserIds = selectedRecipients.map(
       (user) => user._id
     );
@@ -52,19 +65,35 @@ const currentUsers = currentUsersString
     try {
       setIsSending(true);
 
-      await sendNotificationToMultiUser({
-        title: title.trim(),
-        message: message.trim(),
-        receiverUserIds,
-        includeHierarchy,
-      });
+      if (isScheduled) {
+        await scheduleNotification({
+          title: title.trim(),
+          message: message.trim(),
+          receiverUserIds,
+          includeHierarchy,
+          scheduledFor: scheduledDate.toISOString(),
+        });
+      } else {
+        await sendNotificationToMultiUser({
+          title: title.trim(),
+          message: message.trim(),
+          receiverUserIds,
+          includeHierarchy,
+        });
+      }
 
-      toast.success("Notification sent successfully");
+      toast.success(
+        isScheduled
+          ? "Notification scheduled successfully"
+          : "Notification sent successfully"
+      );
 
       setTitle("");
       setMessage("");
       setSelectedRecipients([]);
       setIncludeHierarchy(false);
+      setIsScheduled(false);
+      setScheduledFor("");
 
     } catch (err: unknown) {
       console.error("Failed to send notification:", err);
@@ -122,6 +151,40 @@ const currentUsers = currentUsersString
                 focus:border-blue-500
               "
             />
+          </div>
+
+          {/* Delivery timing */}
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={isScheduled}
+                onChange={(e) => setIsScheduled(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span>
+                <span className="block text-sm font-medium text-gray-800">
+                  Schedule for later
+                </span>
+                <span className="mt-1 block text-xs text-gray-500">
+                  Choose a future date and time instead of sending immediately.
+                </span>
+              </span>
+            </label>
+
+            {isScheduled && (
+              <div className="mt-4 border-t border-gray-200 pt-4">
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Schedule date and time
+                </label>
+                <input
+                  type="datetime-local"
+                  value={scheduledFor}
+                  onChange={(e) => setScheduledFor(e.target.value)}
+                  className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:w-auto"
+                />
+              </div>
+            )}
           </div>
 
 
@@ -334,7 +397,9 @@ const currentUsers = currentUsersString
             transition
           "
         >
-           {isSending ? "Sending..." : "Send Notification"}
+           {isSending
+             ? isScheduled ? "Scheduling..." : "Sending..."
+             : isScheduled ? "Schedule Notification" : "Send Notification"}
         </button>
 
       </div>

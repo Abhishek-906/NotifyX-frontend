@@ -36,7 +36,7 @@ function LoginPage() {
       if(result){
         localStorage.setItem('token', result.data.token);
         localStorage.setItem('user', JSON.stringify(result.data.user));
-
+     console.log("token",result.data.token);
         connectSocket(result.data.token);
        //   connectSocket(result.data.user._id);
         toast.success("Login successfull");

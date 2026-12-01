@@ -239,6 +239,8 @@ function ActivityLogPage() {
                             ? `Sent notification to ${targetName}`
                             : audit.action === "BULK_NOTIFICATION_SENT"
                               ? "Sent notification to multiple accounts"
+                              : audit.action === "SCHEDULED_NOTIFICATION_CREATED"
+                              ? "New notification scheduled"
                               : "Performed an action";
 
                   return (

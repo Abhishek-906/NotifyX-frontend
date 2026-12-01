@@ -65,6 +65,10 @@ export interface Notifications {
   includeHierarchy: boolean;
 }
 
+export interface ScheduledNotificationPayload extends Notifications {
+  scheduledFor: string;
+}
+
 export const sendNotification = (data: Notification) => {
     const token = localStorage.getItem('token');
     return axios.post(`${BASE_URL}/notification/create-notification`, data, {
@@ -81,6 +85,19 @@ export const sendNotificationToMultiUser = (data: Notifications) => {
             Authorization: `Bearer ${token}`
         }
     });
+}
+
+export const scheduleNotification = (data: ScheduledNotificationPayload) => {
+    const token = localStorage.getItem('token');
+    return axios.post(
+        `${BASE_URL}/scheduled-notifications/create-scheduled-notification`,
+        data,
+        {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        }
+    );
 }
 
 export const getNotifications = async (page = 1,
